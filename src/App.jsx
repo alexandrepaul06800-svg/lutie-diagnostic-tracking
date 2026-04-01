@@ -19,6 +19,9 @@ const BENCHMARKS = {
 
 const SECTEURS = Object.keys(BENCHMARKS)
 
+// Multiplicateur de benchmark selon le type de conversion
+const CONV_TYPE_MULT = { achat: 1.0, formulaire: 0.85, appel: 0.6, inscription: 0.9 }
+
 const TYPES_CONV = [
   { id: "achat",       label: "Achat",      icon: "🛒" },
   { id: "formulaire",  label: "Formulaire", icon: "📝" },
@@ -91,6 +94,10 @@ export default function App() {
 
   const benchmark = BENCHMARKS[secteur] || BENCHMARKS["Autre"]
 
+  // Refs pour auto-scroll
+  const step2Ref = useRef(null)
+  const prevDiagnostic = useRef(null)
+
   // Validation étape 1
   const errSessions = sessions !== "" && Number(sessions) <= 0 ? "Renseigne le nombre de sessions." : null
   const errConversions = conversions !== "" && sessions !== "" && Number(conversions) > Number(sessions)
@@ -106,8 +113,9 @@ export default function App() {
     if (!hasEtape1) return null
     const s = Number(sessions)
     const c = Number(conversions)
+    const adjustedMedian = benchmark.median * (CONV_TYPE_MULT[typeConv] ?? 1)
     const tauxRemontee = (c / s) * 100
-    const ecart = (tauxRemontee - benchmark.median) / benchmark.median * 100
+    const ecart = (tauxRemontee - adjustedMedian) / adjustedMedian * 100
 
     let statut, cause
     if (ecart > 50) {
@@ -121,12 +129,12 @@ export default function App() {
       cause = []
     }
 
-    const convEstimees = Math.round(s * benchmark.median / 100)
+    const convEstimees = Math.round(s * adjustedMedian / 100)
     const convManquantes = convEstimees - c
     const convDoublons = c - convEstimees
 
-    return { tauxRemontee, ecart, statut, cause, convEstimees, convManquantes, convDoublons }
-  }, [sessions, conversions, benchmark])
+    return { tauxRemontee, ecart, statut, cause, convEstimees, convManquantes, convDoublons, adjustedMedian }
+  }, [sessions, conversions, benchmark, typeConv])
 
   // Calculs étape 2
   const impact = useMemo(() => {
@@ -149,6 +157,14 @@ export default function App() {
     }
     return null
   }, [diagnostic, depenses, panier, conversions])
+
+  // Auto-scroll vers Step 2 quand le diagnostic apparaît
+  useEffect(() => {
+    if (diagnostic && !prevDiagnostic.current) {
+      setTimeout(() => step2Ref.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 400)
+    }
+    prevDiagnostic.current = diagnostic
+  }, [diagnostic])
 
   const formatEur = n => n?.toLocaleString("fr-FR", { maximumFractionDigits: 0 }) + " €"
   const showEtape2 = diagnostic !== null
@@ -274,7 +290,7 @@ export default function App() {
 
         {/* Étape 2 */}
         {showEtape2 && (
-          <div className="card section-card">
+          <div className="card section-card" ref={step2Ref}>
             <div className="section-label">Étape 2 — Impact financier</div>
             <p className="expand-intro">Chiffre l'impact réel de cette erreur de tracking en euros.</p>
             <div className="grid-2">
