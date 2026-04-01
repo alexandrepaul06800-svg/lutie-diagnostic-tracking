@@ -97,6 +97,10 @@ export default function App() {
     ? "Impossible : plus de conversions que de sessions." : null
   const hasEtape1 = sessions && conversions && !errSessions && !errConversions && Number(sessions) > 0 && Number(conversions) >= 0
 
+  // Validation étape 2
+  const errDepenses = depenses !== "" && Number(depenses) <= 0 ? "Renseigne un montant de dépenses valide (> 0 €)." : null
+  const errPanier = panier !== "" && Number(panier) <= 0 ? "Renseigne une valeur de conversion valide (> 0 €)." : null
+
   // Calculs étape 1
   const diagnostic = useMemo(() => {
     if (!hasEtape1) return null
@@ -280,6 +284,7 @@ export default function App() {
                 value={depenses}
                 onChange={setDepenses}
                 suffix="€"
+                error={errDepenses}
               />
               <NumInput
                 label="Panier moyen / valeur d'une conversion (€)"
@@ -288,6 +293,7 @@ export default function App() {
                 value={panier}
                 onChange={setPanier}
                 suffix="€"
+                error={errPanier}
               />
             </div>
 
