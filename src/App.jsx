@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo } from "react"
+import { useState, useRef, useMemo, useEffect } from "react"
 import Lottie from "lottie-react"
 import "./index.css"
 import "./App.css"
@@ -64,7 +64,7 @@ function LottieBtn({ href, children }) {
   const lottieRef1 = useRef(null)
   const lottieRef2 = useRef(null)
   const [animData, setAnimData] = useState(null)
-  useState(() => { fetch("/lottie-btn.json").then(r => r.json()).then(setAnimData).catch(() => {}) })
+  useEffect(() => { fetch("/lottie-btn.json").then(r => r.json()).then(setAnimData).catch(() => {}) }, [])
 
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className="btn btn--primary lottie-btn"
